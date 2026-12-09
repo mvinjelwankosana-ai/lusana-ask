@@ -1,0 +1,42 @@
+{
+  "title": "Admin setup: your answers",
+  "intro": "Answers for setting up money tracking and order tracking. Type under each question and press its Save button. Everyone with this page sees saved answers straight away.",
+  "footer": "Answers are saved per question, so saving one never changes another.",
+  "sections": [
+    {
+      "id": "makers",
+      "title": "Makers and their pay",
+      "questions": [
+        {"id": "d1", "text": "Who makes the garments? These names become a dropdown on each order."},
+        {"id": "d2", "text": "How is a maker's pay worked out?", "type": "choice",
+         "options": ["Fixed fee per garment", "Percentage of the price", "Agreed per order"]},
+        {"id": "d3", "text": "When and how are makers paid?", "hint": "For example: on completion by EFT, or every Friday in cash."}
+      ]
+    },
+    {
+      "id": "money-in",
+      "title": "Money in",
+      "questions": [
+        {"id": "m1", "text": "How do clients pay? Tick all that apply.", "type": "multi",
+         "options": ["Card machine", "Payment link", "EFT", "Cash", "Online shop", "Other"]},
+        {"id": "m2", "text": "Is the business VAT-registered?", "type": "choice", "options": ["Yes", "No", "Not sure"]}
+      ]
+    },
+    {
+      "id": "money-out",
+      "title": "Money out",
+      "questions": [
+        {"id": "e1", "text": "Who records expenses?"},
+        {"id": "e2", "text": "Which expense categories do you need?", "hint": "For example: fabric, trims, maker pay, courier, rent, data, transport."}
+      ]
+    },
+    {
+      "id": "approvals",
+      "title": "Approvals",
+      "questions": [
+        {"id": "a1", "text": "Add the new fields to order cards in the CRM?", "type": "choice", "options": ["Yes", "No", "Not yet"]},
+        {"id": "x1", "text": "Anything else we should know or build?"}
+      ]
+    }
+  ]
+}
