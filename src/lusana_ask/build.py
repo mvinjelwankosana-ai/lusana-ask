@@ -17,6 +17,16 @@ from pathlib import Path
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 TYPES = {"text", "choice", "multi"}
+LANG_RE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+# Every piece of fixed text on the page. A sheet can replace any of them with
+# "labels" to show the page in another language.
+LABELS = {
+    "answered", "sectionCount", "loading", "notConnected", "allSaved", "lastSaved", "unsavedOne", "unsavedMany",
+    "saving", "saveAll", "copy", "copied", "copyFailed", "save", "notAnswered", "saved", "by",
+    "someone", "unsaved", "newerSaved", "choose", "placeholder", "noAnswer", "intro", "footer",
+    "answerBy", "savingOff", "slow", "loadFailed", "saveFailed", "speak", "stop", "listening",
+    "micOff", "addFile", "uploading", "uploadFailed", "remove", "files",
+}
 
 
 class SheetError(ValueError):
@@ -30,6 +40,23 @@ def validate(sheet: dict) -> list[str]:
         return ["The file must hold one JSON object."]
     if not str(sheet.get("title", "")).strip():
         problems.append("Add a title.")
+    for key in ("intro", "footer", "due"):
+        if key in sheet and not isinstance(sheet[key], str):
+            problems.append(f"'{key}' must be text.")
+    if "voice" in sheet and not isinstance(sheet["voice"], bool):
+        problems.append("'voice' must be true or false.")
+    lang = sheet.get("lang", "en")
+    if not isinstance(lang, str) or not LANG_RE.match(lang):
+        problems.append(f"'lang' must be a language code such as en, af, zu or pt-BR, not '{lang}'.")
+    labels = sheet.get("labels", {})
+    if not isinstance(labels, dict):
+        problems.append("'labels' must be an object of text replacements.")
+    else:
+        for key, value in labels.items():
+            if key not in LABELS:
+                problems.append(f"Unknown label '{key}'. Known labels: {', '.join(sorted(LABELS))}.")
+            elif not isinstance(value, str) or not value.strip():
+                problems.append(f"Label '{key}' must be non-empty text.")
     sections = sheet.get("sections")
     if not isinstance(sections, list) or not sections:
         return problems + ["Add at least one section."]
@@ -63,6 +90,8 @@ def validate(sheet: dict) -> list[str]:
             seen_questions.add(qid)
             if not str(q.get("text", "")).strip():
                 problems.append(f"{qwhere}: add the question text.")
+            if "attach" in q and not isinstance(q["attach"], bool):
+                problems.append(f"{qwhere}: 'attach' must be true or false.")
             qtype = q.get("type", "text")
             if qtype not in TYPES:
                 problems.append(f"{qwhere}: type '{qtype}' must be text, choice or multi.")
@@ -86,7 +115,19 @@ def render(sheet: dict, template: str | None = None) -> str:
     data = json.dumps(sheet, ensure_ascii=False).replace("<", "\\u003c")
     page = template.replace("{{SHEET_JSON}}", data, 1)
     page = page.replace("{{TITLE}}", html.escape(str(sheet["title"])), 1)
+    page = page.replace("{{LANG}}", html.escape(str(sheet.get("lang", "en"))), 1)
     return page
+
+
+def capabilities(sheet: dict) -> dict:
+    """The artifact capabilities a published sheet should declare."""
+    caps: dict = {"db": {}, "user": {"scopes": ["profile"]}}
+    questions = [q for s in sheet["sections"] for q in s["questions"]]
+    if sheet.get("voice", True) and any(q.get("type", "text") == "text" for q in questions):
+        caps["dictation"] = {}
+    if any(q.get("attach") for q in questions):
+        caps["assets"] = {"upload": "interact"}
+    return caps
 
 
 def question_ids(sheet: dict) -> list[str]:
@@ -119,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(sheet), encoding="utf-8")
     print(f"Wrote {out} ({len(sheet['sections'])} sections, {n} questions).")
+    print("Declare these capabilities after publishing: " + json.dumps(capabilities(sheet)))
     return 0
 
 

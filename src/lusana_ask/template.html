@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
-<meta name="claude:search" content="A shared answer sheet. Each question sits in a colour-coded section with its own answer box and Save button, saved answers appear live for everyone who opens the page, and a sticky bar shows progress and save status. Like an intake form, onboarding questionnaire or kickoff checklist.">
+<meta name="claude:search" content="A shared answer sheet. Each question sits in a colour-coded section with its own answer box and Save button, answers can be typed or spoken and can carry a photo or file, saved answers appear live for everyone who opens the page, and a sticky bar shows progress and save status. Like an intake form, onboarding questionnaire or kickoff checklist.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -36,17 +36,19 @@ button,select,textarea,input{font:inherit;color:inherit}
 header.top{padding:clamp(28px,4vw,48px) max(5vw,16px) 12px;max-width:820px;margin:0 auto}
 header.top h1{font-size:clamp(30px,5vw,44px);font-weight:800}
 header.top p{color:var(--mute);margin:10px 0 0;max-width:62ch}
+header.top p.due{color:var(--ink);font-weight:600}
 .note{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#fff3e0,#2a2112);color:var(--warn);font-size:15px;display:none}
 </style>
 <div class="bar" role="status" aria-live="polite">
-  <div class="prog"><div id="pc">0 of 0 answered</div><div class="track"><div class="fill" id="pf"></div></div></div>
-  <div class="st" id="st">Loading saved answers…</div>
-  <button id="saveAll" disabled>Save all unsaved</button>
-  <button id="copy" class="ghost">Copy answers</button>
+  <div class="prog"><div id="pc"></div><div class="track"><div class="fill" id="pf"></div></div></div>
+  <div class="st" id="st"></div>
+  <button id="saveAll" disabled></button>
+  <button id="copy" class="ghost"></button>
 </div>
 <header class="top">
   <h1 id="ttl"></h1>
   <p id="intro"></p>
+  <p id="due" class="due" hidden></p>
   <p class="note" id="nodb"></p>
 </header>
 <style>
@@ -64,66 +66,120 @@ main{max-width:820px;margin:0 auto;padding:0 max(5vw,16px) 64px}
 .q .multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .q .multi label{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
 .q .multi input{width:20px;height:20px;accent-color:var(--c)}
-.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
-.row button{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--c);color:#fff;font-weight:600;cursor:pointer}
+.q .live{font-size:14px;color:var(--mute);font-style:italic;margin:6px 0 0;min-height:0}
+.q .files{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.q .files li{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;max-width:100%}
+.q .files a{color:var(--ink);overflow-wrap:anywhere}
+.q .files button{min-height:32px;min-width:32px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px}
+.row button,.row label.up{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--c);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center}
+.row .alt,.row label.up{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row .alt.on{background:#c0262d;color:#fff;border-color:#c0262d}
 .row button:disabled{opacity:.4;cursor:default}
+.row label.up input{position:absolute;width:1px;height:1px;opacity:0}
 .meta{font-size:14px;color:var(--mute)}
 .meta.dirty{color:var(--warn)}.meta.ok{color:var(--ok)}
 .q.answered .n::after{content:" ✓";color:var(--ok)}
 footer{max-width:820px;margin:0 auto;padding:0 max(5vw,16px) 48px;color:var(--mute);font-size:14px}
 </style>
 <main id="m"></main>
-<footer id="foot">Answers are saved per question, so saving one never changes another.</footer>
+<footer id="foot"></footer>
 <script type="application/json" id="sheet">{{SHEET_JSON}}</script>
 <script>
 {
 const D=JSON.parse(document.getElementById('sheet').textContent);
+const L=Object.assign({
+ answered:'{n} of {total} answered',sectionCount:'{n} of {total}',loading:'Loading saved answers…',notConnected:'Not connected',allSaved:'All saved',lastSaved:'last saved',
+ unsavedOne:'1 unsaved change',unsavedMany:'{n} unsaved changes',saving:'Saving…',saveAll:'Save all unsaved',copy:'Copy answers',copied:'Copied',copyFailed:'Copy failed',
+ save:'Save',notAnswered:'Not answered yet',saved:'Saved',by:'by',someone:'someone',unsaved:'Unsaved changes',newerSaved:'newer answer saved',
+ choose:'Choose…',placeholder:'Type your answer',noAnswer:'(no answer yet)',
+ intro:'Type under each question and press its Save button. Everyone with this page sees saved answers straight away.',
+ footer:'Answers are saved per question, so saving one never changes another.',answerBy:'Please answer by',
+ savingOff:'Saving is off in this view. Open the page on claude.ai while signed in to save and see shared answers.',
+ slow:'Saved answers are slow to load. Your typing is kept; try Save in a moment.',loadFailed:'Could not load saved answers. Refresh the page to try again.',
+ saveFailed:'Could not save: you may only have view access. Ask the sheet owner for edit access.',
+ speak:'🎤 Speak',stop:'■ Stop',listening:'Listening…',micOff:'Voice typing was not allowed. You can still type.',
+ addFile:'Add photo or file',uploading:'Uploading…',uploadFailed:'Upload failed. Try a smaller file.',remove:'Remove',files:'Files'
+},D.labels||{});
+const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
 const PAL=['#c2502e','#3b4ba8','#b9811a','#0f7a78','#8a3f78','#4a5560'];
-const S=D.sections.map((s,i)=>({id:s.id,t:s.title,c:s.color||PAL[i%PAL.length],q:s.questions.map(q=>({id:q.id,t:q.text,h:q.hint||'',type:q.type||'text',o:q.type==='choice'?['',...(q.options||[]).filter(o=>o!=='')]:(q.options||[])}))}));
-const all=S.flatMap(s=>s.q.map(q=>({...q,s})));
+const S=D.sections.map((s,i)=>({id:s.id,t:s.title,c:s.color||PAL[i%PAL.length],q:s.questions.map(q=>({id:q.id,t:q.text,h:q.hint||'',type:q.type||'text',attach:!!q.attach,o:q.type==='choice'?['',...(q.options||[]).filter(o=>o!=='')]:(q.options||[]),files:[]}))}));
+const all=S.flatMap(s=>s.q.map(q=>Object.assign(q,{s})));
+const byId=id=>all.find(q=>q.id===id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-$('ttl').textContent=D.title||'Answer sheet';
-$('intro').textContent=D.intro||'Type under each question and press its Save button. Everyone with this page sees saved answers straight away.';
-if(D.footer)$('foot').textContent=D.footer;
+$('ttl').textContent=D.title||'';
+$('intro').textContent=D.intro||L.intro;
+if(D.due){$('due').hidden=false;$('due').textContent=L.answerBy+' '+D.due}
+$('foot').textContent=D.footer||L.footer;
+$('saveAll').textContent=L.saveAll;$('copy').textContent=L.copy;
 let qn=0;
-$('m').innerHTML=S.map(s=>`<section class="sec" style="--c:${esc(s.c)}"><h2>${esc(s.t)}<small id="c-${esc(s.id)}"></small></h2>${s.q.map(q=>{qn++;const inp=q.type==='choice'?`<select id="f-${esc(q.id)}">${q.o.map(o=>`<option value="${esc(o)}">${o?esc(o):'Choose…'}</option>`).join('')}</select>`:q.type==='multi'?`<div class="multi" id="f-${esc(q.id)}">${q.o.map(o=>`<label><input type="checkbox" value="${esc(o)}"> ${esc(o)}</label>`).join('')}</div>`:`<textarea id="f-${esc(q.id)}" placeholder="Type your answer"></textarea>`;return `<div class="q" id="q-${esc(q.id)}"><label class="t" for="f-${esc(q.id)}"><span class="n">${qn}.</span>${esc(q.t)}</label>${q.h?`<p class="h">${esc(q.h)}</p>`:''}${inp}<div class="row"><button id="b-${esc(q.id)}" disabled>Save</button><span class="meta" id="mt-${esc(q.id)}">Not answered yet</span></div></div>`}).join('')}</section>`).join('');
+$('m').innerHTML=S.map(s=>`<section class="sec" style="--c:${esc(s.c)}"><h2>${esc(s.t)}<small id="c-${esc(s.id)}"></small></h2>${s.q.map(q=>{qn++;const id=esc(q.id);
+ const inp=q.type==='choice'?`<select id="f-${id}">${q.o.map(o=>`<option value="${esc(o)}">${o?esc(o):esc(L.choose)}</option>`).join('')}</select>`
+  :q.type==='multi'?`<div class="multi" id="f-${id}">${q.o.map(o=>`<label><input type="checkbox" value="${esc(o)}"> ${esc(o)}</label>`).join('')}</div>`
+  :`<textarea id="f-${id}" placeholder="${esc(L.placeholder)}"></textarea><p class="live" id="lv-${id}"></p>`;
+ return `<div class="q" id="q-${id}"><label class="t" for="f-${id}"><span class="n">${qn}.</span>${esc(q.t)}</label>${q.h?`<p class="h">${esc(q.h)}</p>`:''}${inp}${q.attach?`<ul class="files" id="fl-${id}"></ul>`:''}<div class="row"><button id="b-${id}" disabled>${esc(L.save)}</button>${q.type==='text'?`<button class="alt" id="mic-${id}" hidden>${esc(L.speak)}</button>`:''}${q.attach?`<label class="up" id="upl-${id}" hidden>${esc(L.addFile)}<input type="file" id="up-${id}" accept="image/*,application/pdf,.csv,.txt,.md"></label>`:''}<span class="meta" id="mt-${id}"></span></div></div>`}).join('')}</section>`).join('');
 
-const saved={},dirty=new Set(),busy=new Set(),names={};let db=null,me='',users=null,lastSave=0,loaded=false;
-const getVal=q=>q.type==='multi'?[...$('f-'+q.id).querySelectorAll('input:checked')].map(i=>i.value):$('f-'+q.id).value.trim();
+const saved={},dirty=new Set(),busy=new Set(),names={};let db=null,me='',users=null,dict=null,assets=null,micQ=null,lastSave=0,loaded=false;
+const valOf=q=>q.type==='multi'?[...$('f-'+q.id).querySelectorAll('input:checked')].map(i=>i.value):$('f-'+q.id).value.trim();
 const setVal=(q,v)=>{if(q.type==='multi'){const a=Array.isArray(v)?v:[];$('f-'+q.id).querySelectorAll('input').forEach(i=>i.checked=a.includes(i.value))}else $('f-'+q.id).value=typeof v==='string'?v:''};
-const has=v=>Array.isArray(v)?v.length>0:!!(v&&String(v).trim());
-const same=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
+const cur=q=>q.attach?{v:valOf(q),f:q.files}:{v:valOf(q)};
+const old=q=>{const d=saved[q.id]||{},e=q.type==='multi'?[]:'';return q.attach?{v:d.value??e,f:d.files||[]}:{v:d.value??e}};
+const has=d=>!!d&&((Array.isArray(d.value)?d.value.length>0:!!(d.value&&String(d.value).trim()))||(d.files&&d.files.length>0));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const tm=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
-async function who(ids){if(!users||!ids.length)return;try{const ps=await users.profiles(ids);for(const i of ids)names[i]=(ps&&ps[i]&&ps[i].name)||'Someone'}catch(e){}}
+async function who(ids){if(!users||!ids.length)return;try{const ps=await users.profiles(ids);for(const i of ids)names[i]=(ps&&ps[i]&&ps[i].name)||L.someone}catch(e){}}
+function drawFiles(q){const ul=$('fl-'+q.id);if(!ul)return;ul.replaceChildren(...q.files.map((f,i)=>{const li=document.createElement('li'),a=document.createElement('a'),x=document.createElement('button');
+ a.href='/_blob/'+encodeURIComponent(f.id);a.target='_blank';a.rel='noopener';a.textContent=f.name||L.files;x.textContent='×';x.title=L.remove;x.setAttribute('aria-label',L.remove+' '+(f.name||''));
+ x.onclick=()=>{q.files=q.files.filter((_,j)=>j!==i);drawFiles(q);touch(q)};li.append(a,x);return li}))}
 function meta(q){const el=$('mt-'+q.id),d=saved[q.id];el.className='meta';
- if(busy.has(q.id)){el.textContent='Saving…';return}
+ if(busy.has(q.id)){el.textContent=q.busyText||L.saving;return}
  if(q.err){el.className='meta dirty';el.textContent=q.err;return}
- if(dirty.has(q.id)){el.className='meta dirty';el.textContent=d&&d.at?'Unsaved changes (newer answer saved '+tm(d.at)+(d.by?' by '+(names[d.by]||'someone'):'')+')':'Unsaved changes';return}
- if(d&&has(d.value)){el.className='meta ok';el.textContent='Saved'+(d.by?' by '+(names[d.by]||'someone'):'')+(d.src?' · '+d.src:'')+(d.at?' · '+tm(d.at):'')}else el.textContent='Not answered yet'}
-function refresh(){let n=0;for(const q of all){const a=has(saved[q.id]&&saved[q.id].value);if(a)n++;$('q-'+q.id).classList.toggle('answered',a);$('b-'+q.id).disabled=!dirty.has(q.id)||busy.has(q.id)||!db;meta(q)}
- for(const s of S){$('c-'+s.id).textContent=s.q.filter(q=>has(saved[q.id]&&saved[q.id].value)).length+' of '+s.q.length}
- $('pc').textContent=n+' of '+all.length+' answered';$('pf').style.width=(all.length?n/all.length*100:0)+'%';
+ if(dirty.has(q.id)){el.className='meta dirty';el.textContent=L.unsaved+(d&&d.at&&q.newer?' ('+L.newerSaved+' '+tm(d.at)+(d.by?' '+L.by+' '+(names[d.by]||L.someone):'')+')':'');return}
+ if(has(d)){el.className='meta ok';el.textContent=L.saved+(d.by?' '+L.by+' '+(names[d.by]||L.someone):'')+(d.src?' · '+d.src:'')+(d.at?' · '+tm(d.at):'')}else el.textContent=L.notAnswered}
+function refresh(){let n=0;for(const q of all){const a=has(saved[q.id]);if(a)n++;$('q-'+q.id).classList.toggle('answered',a);$('b-'+q.id).disabled=!dirty.has(q.id)||busy.has(q.id)||!db;meta(q)}
+ for(const s of S)$('c-'+s.id).textContent=fmt(L.sectionCount,{n:s.q.filter(q=>has(saved[q.id])).length,total:s.q.length});
+ $('pc').textContent=fmt(L.answered,{n,total:all.length});$('pf').style.width=(all.length?n/all.length*100:0)+'%';
  $('saveAll').disabled=!dirty.size||!db;
- $('st').textContent=busy.size?'Saving…':dirty.size?dirty.size+' unsaved change'+(dirty.size>1?'s':''):!loaded?(db?'Loading saved answers…':'Not connected'):'All saved'+(lastSave?' · last saved '+tm(lastSave):'')}
-for(const q of all){$('f-'+q.id).addEventListener(q.type==='text'?'input':'change',()=>{q.err='';same(getVal(q),saved[q.id]&&saved[q.id].value)?dirty.delete(q.id):dirty.add(q.id);refresh()});$('b-'+q.id).addEventListener('click',()=>save(q))}
-async function save(q){if(!db||busy.has(q.id))return;const v=getVal(q),at=Date.now();busy.add(q.id);q.err='';refresh();
- try{await db.doc('answers/'+q.id).set({q:q.id,value:v,by:me,at});saved[q.id]={q:q.id,value:v,by:me,at};dirty.delete(q.id);lastSave=at}
- catch(e){q.err='Could not save: you may only have view access. Ask the sheet owner for edit access.'}
+ $('st').textContent=busy.size?L.saving:dirty.size?(dirty.size>1?fmt(L.unsavedMany,{n:dirty.size}):L.unsavedOne):!loaded?(db?L.loading:L.notConnected):L.allSaved+(lastSave?' · '+L.lastSaved+' '+tm(lastSave):'')}
+function touch(q){q.err='';same(cur(q),old(q))?dirty.delete(q.id):dirty.add(q.id);refresh()}
+for(const q of all){$('f-'+q.id).addEventListener(q.type==='text'?'input':'change',()=>touch(q));$('b-'+q.id).addEventListener('click',()=>save(q))}
+async function save(q){if(!db||busy.has(q.id))return;const at=Date.now(),doc={q:q.id,value:valOf(q),by:me,at};if(q.attach)doc.files=q.files.slice();busy.add(q.id);q.err='';q.busyText='';refresh();
+ try{await db.doc('answers/'+q.id).set(doc);saved[q.id]=doc;dirty.delete(q.id);q.newer=false;lastSave=at}catch(e){q.err=L.saveFailed}
  busy.delete(q.id);refresh()}
-$('saveAll').addEventListener('click',async()=>{for(const id of [...dirty])await save(all.find(q=>q.id===id))});
-$('copy').addEventListener('click',async()=>{const txt=S.map(s=>s.t.toUpperCase()+'\n'+s.q.map(q=>{const v=saved[q.id]&&saved[q.id].value;return '- '+q.t+'\n  '+(has(v)?(Array.isArray(v)?v.join(', '):v):'(no answer yet)')}).join('\n')).join('\n\n');
- try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy answers',2000)});
+$('saveAll').addEventListener('click',async()=>{for(const id of [...dirty])await save(byId(id))});
+$('copy').addEventListener('click',async()=>{const txt=S.map(s=>s.t.toUpperCase()+'\n'+s.q.map(q=>{const d=saved[q.id];const v=d&&d.value;const f=d&&d.files&&d.files.length?' ['+L.files+': '+d.files.map(x=>x.name).join(', ')+']':'';return '- '+q.t+'\n  '+(has(d)?(Array.isArray(v)?v.join(', '):(v||''))+f:L.noAnswer)}).join('\n')).join('\n\n');
+ try{await navigator.clipboard.writeText(txt);$('copy').textContent=L.copied}catch(e){$('copy').textContent=L.copyFailed}setTimeout(()=>$('copy').textContent=L.copy,2000)});
+/* voice typing: one microphone, routed to the question whose Speak button was pressed */
+function micButtons(){for(const q of all){const b=$('mic-'+q.id);if(!b)continue;b.textContent=micQ===q?L.stop:L.speak;b.classList.toggle('on',micQ===q)}}
+for(const q of all){const b=$('mic-'+q.id);if(!b)continue;b.addEventListener('click',()=>{if(!dict)return;
+ if(micQ===q){dict.stop().catch(()=>{});return}
+ if(micQ)dict.stop().catch(()=>{});micQ=q;micButtons();$('lv-'+q.id).textContent=L.listening;
+ dict.start().catch(e=>{const r=String(e&&(e.code||e.message||e));$('lv-'+q.id).textContent=/not_granted/.test(r)?L.micOff:'';if(/not_granted/.test(r))for(const x of all){const m=$('mic-'+x.id);if(m)m.hidden=true}micQ=null;micButtons()})})}
+/* file uploads */
+for(const q of all){if(!q.attach)continue;$('up-'+q.id).addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f||!assets)return;
+ busy.add(q.id);q.busyText=L.uploading;refresh();
+ try{const r=await assets.upload(f);q.files=[...q.files,{id:r.id,name:f.name,type:r.contentType||f.type}];drawFiles(q);busy.delete(q.id);touch(q)}
+ catch(e){busy.delete(q.id);q.err=L.uploadFailed;refresh()}})}
 refresh();
-(async()=>{const c=window.claude;db=c?await c.use('db'):null;users=c?await c.use('user'):null;
- if(!db){const n=$('nodb');n.style.display='block';n.textContent='Saving is off in this view. Open the page on claude.ai while signed in to save and see shared answers.';refresh();return}
+(async()=>{const c=window.claude;
+ db=c?await c.use('db'):null;users=c?await c.use('user'):null;
+ if(!db){const n=$('nodb');n.style.display='block';n.textContent=L.savingOff;refresh();return}
  try{me=users?await users.id():''}catch(e){me=''}
- const to=setTimeout(()=>{if(!loaded)$('st').textContent='Saved answers are slow to load. Your typing is kept; try Save in a moment.'},10000);
+ const to=setTimeout(()=>{if(!loaded)$('st').textContent=L.slow},10000);
  db.collection('answers').onSnapshot(async snap=>{clearTimeout(to);loaded=true;const ids=new Set();
-  for(const d of snap.docs){const x=d.data()||{};const id=x.q||d.id;const q=all.find(q=>q.id===id);if(!q)continue;saved[id]={...x};if(x.by)ids.add(x.by);
-   if(!dirty.has(id))setVal(q,x.value);else if(same(getVal(q),x.value))dirty.delete(id)}
-  await who([...ids].filter(i=>!(i in names)));refresh()},()=>{clearTimeout(to);$('st').textContent='Could not load saved answers. Refresh the page to try again.'});
- refresh()})();
+  for(const d of snap.docs){const x=d.data()||{};const q=byId(x.q||d.id);if(!q)continue;const prev=saved[q.id];saved[q.id]={...x};if(x.by)ids.add(x.by);
+   if(!dirty.has(q.id)){setVal(q,x.value);if(q.attach){q.files=Array.isArray(x.files)?x.files.slice():[];drawFiles(q)}}
+   else if(same(cur(q),old(q)))dirty.delete(q.id);else if(!prev||prev.at!==x.at)q.newer=true}
+  await who([...ids].filter(i=>!(i in names)));refresh()},()=>{clearTimeout(to);$('st').textContent=L.loadFailed});
+ refresh();
+ if(D.voice!==false&&all.some(q=>q.type==='text')){dict=await c.use('dictation');
+  if(dict){for(const q of all){const b=$('mic-'+q.id);if(b)b.hidden=false}
+   dict.onPartial(({text})=>{if(micQ)$('lv-'+micQ.id).textContent=text});
+   dict.onFinal(({text})=>{if(!micQ||!text)return;const t=$('f-'+micQ.id);t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+text.trim();$('lv-'+micQ.id).textContent='';touch(micQ)});
+   dict.onState(({state})=>{if(state==='idle'&&micQ){$('lv-'+micQ.id).textContent='';micQ=null;micButtons()}})}}
+ if(all.some(q=>q.attach)){assets=await c.use('assets');if(assets)for(const q of all){const u=$('upl-'+q.id);if(u)u.hidden=false}}
+})();
 }
 </script>
 </body>

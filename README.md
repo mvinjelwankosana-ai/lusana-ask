@@ -4,7 +4,7 @@
 
 **An agent that puts every question in one shared answer sheet instead of a chat thread.**
 
-Lusana Ask turns a list of questions into a live page: colour-coded sections, an answer box and Save button under each question, and answers that appear on everyone's screen as soon as they are saved. The agent prefills what it already knows, reads the answers back, and adds new questions to the same sheet as the work goes on.
+Lusana Ask turns a list of questions into a live page: colour-coded sections, an answer box and Save button under each question, voice typing, photo and file uploads where they help, and answers that appear on everyone's screen as soon as they are saved. The agent prefills what it already knows, reads the answers back, and adds new questions to the same sheet as the work goes on.
 
 Part of the **Lusana** family of agents, each named for the job it does. Ask collects answers.
 
@@ -18,6 +18,8 @@ Questions asked in chat get lost: they scroll away, answers come back in pieces,
 - **Saved per question.** Saving one answer never overwrites another, and each shows who saved it and when.
 - **Live for both sides.** The client types; the consultant sees it straight away, with no files sent back and forth.
 - **Prefilled where possible.** Answers already given elsewhere are copied in with their source, to confirm instead of retype.
+- **Speak or type.** Each text answer has a Speak button for voice typing, and questions can take a photo or file, such as a slip or a logo.
+- **Any language.** Every fixed word on the page can be replaced, so a sheet can go out in Afrikaans, isiZulu or Portuguese.
 
 ## How it works
 
@@ -40,7 +42,7 @@ flowchart LR
 | Playbook | `PLAYBOOK.md` | The rules and steps the AI agent follows |
 | Claude Code agent | `.claude/agents/lusana-ask.md` | Lets Claude Code hand question-gathering to Lusana Ask |
 | Builder | `src/lusana_ask/build.py` | Checks a questions file (unique ids, known types, options) and builds the page |
-| Page | `src/lusana_ask/template.html` | The answer sheet: sections, answer boxes, per-question Save, progress bar, Copy answers |
+| Page | `src/lusana_ask/template.html` | The answer sheet: sections, answer boxes, per-question Save, voice typing, uploads, progress bar, Copy answers |
 | Example | `examples/tailor-admin.json` | A sample sheet for a made-to-order clothing business |
 
 ## Try it
@@ -75,7 +77,7 @@ Open `out/index.html` in a browser to see the layout. Saving needs the page publ
 }
 ```
 
-Types are `text` (a multi-line box, the default), `choice` (a dropdown) and `multi` (tick boxes). Ids are lowercase and unique, and never reused: saved answers are stored by id.
+Types are `text` (a multi-line box, the default), `choice` (a dropdown) and `multi` (tick boxes). Add `"attach": true` to a question for a photo or file upload, `"due"` for an answer-by date, and `"lang"` with `"labels"` for another language. Ids are lowercase and unique, and never reused: saved answers are stored by id. The full format is in `PLAYBOOK.md`.
 
 ## Rules the agent follows
 
@@ -90,7 +92,7 @@ Types are `text` (a multi-line box, the default), `choice` (a dropdown) and `mul
 pytest -q
 ```
 
-The suite covers the checks (duplicate ids, bad ids, missing options, unknown types), that question text can't break out of the page's script, that the title is escaped, and the command line. GitHub Actions runs it on every push.
+The suite covers the checks (duplicate ids, bad ids, missing options, unknown types, labels and language codes), that question text can't break out of the page's script, that the title is escaped, which capabilities a sheet needs, and the command line. GitHub Actions runs it on every push.
 
 ## Notes
 
