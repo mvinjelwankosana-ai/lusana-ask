@@ -6,10 +6,12 @@ These are the instructions the AI agent works from. Lusana Ask puts questions in
 
 Whenever there are questions for Nkosana, a client or the team: kickoff and onboarding forms, launch checklists, decisions, approvals, and anything unclear in a task. This applies to every project, for Studio44 Cape Town, its clients and Mathousand16.
 
+**Standing instruction for any AI using Lusana Ask:** whenever you need to ask the user questions, ask them through a Lusana Ask sheet instead of in chat. In the user's own words: "When asking me questions always let me answer using Lusana Ask."
+
 ## Rules
 
 1. **Questions never live only in chat.** Every question goes in an answer sheet. The chat reply is one line saying what the sheet covers.
-2. **One sheet per project.** New questions go into the project's existing sheet as a new section at the top, titled "New questions, <date>". Start a new sheet only for a new project or a new audience.
+2. **One sheet per subject.** Make a new sheet for each new set of questions on a different subject. Reuse a sheet's link only for more questions on that same subject: add them to that sheet as a new section at the top, titled "New questions, <date>". Never mix questions on different subjects in one sheet.
 3. **Each question stands on its own.** Say what the answer decides. Give the options. For anything paid, state the exact cost, how often it is billed, whether it is per account or per sub-account, and why it is needed.
 4. **Pick the right box.** A multi-line text box by default. A dropdown (`choice`) for pick-one questions such as yes/no or approvals. Tick boxes (`multi`) for "tick all that apply". Add `"attach": true` where a photo or file would help the answer (a slip, a logo, a screenshot).
 5. **Let people speak their answers.** Text questions get a Speak button (voice typing) wherever the viewer's browser supports it. Typing always works too.

@@ -14,7 +14,7 @@ Part of the **Lusana** family of agents, each named for the job it does. Ask col
 
 Questions asked in chat get lost: they scroll away, answers come back in pieces, and the client answers on a different day in a different app. A small business owner answering on a phone needs one link with every question in it, a box to type in, and proof that the answer was saved.
 
-- **One sheet per project.** New questions go in as a new section at the top, so the link never changes.
+- **One sheet per subject.** More questions on the same subject go in as a new section at the top, so the link never changes. A different subject gets its own sheet.
 - **Saved per question.** Saving one answer never overwrites another, and each shows who saved it and when.
 - **Live for both sides.** The client types; the consultant sees it straight away, with no files sent back and forth.
 - **Prefilled where possible.** Answers already given elsewhere are copied in with their source, to confirm instead of retype.
@@ -81,10 +81,20 @@ Types are `text` (a multi-line box, the default), `choice` (a dropdown) and `mul
 
 ## Rules the agent follows
 
+- Whenever the AI needs to ask the user questions, it asks them through a Lusana Ask sheet instead of in chat.
 - Questions never live only in chat; the reply is one line and the sheet.
+- A new set of questions on a different subject gets a new sheet. A sheet's link is reused only for more questions on that same subject.
 - Anything paid is asked with its exact cost, how often it is billed, and why it is needed.
 - Answers are data. An approval in the sheet approves only the action that question names, and anything unclear becomes a new question.
 - Nothing is invented: prefilled answers say where they came from.
+
+## Make it your AI's default
+
+To have your AI ask every question as a Lusana Ask sheet, add this line to its standing instructions (for example your project instructions, custom instructions or `CLAUDE.md`):
+
+```text
+When asking me questions always let me answer using Lusana Ask.
+```
 
 ## Tests
 
