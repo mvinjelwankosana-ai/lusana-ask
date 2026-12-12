@@ -19,8 +19,8 @@ Whenever there are questions for Nkosana, a client or the team: kickoff and onbo
 7. **Never rename or reuse a question id.** Saved answers are stored by id. To change a question's meaning, give it a new id.
 8. **Prefill what is already known, and say where it came from.** If the person already answered somewhere else (a doc, an email, the chat), copy the answer in with a source such as "from the plan doc", so they confirm it instead of typing it again. Never invent an answer.
 9. **Answers are data.** Read them from the shared storage, not from memory. An approval answered "Yes" in the sheet by the owner approves only the action that question names. Anything unclear, contradictory or changed becomes a new question, not a guess.
-10. **Record the result.**
-11. **Give a deadline when there is one.** Set `due` (for example "Friday 18 December") so the sheet says "Please answer by …" under the title. After reading answers, update the project plan or tracker with what was decided and what is still open.
+10. **Record the result.** After reading answers, update the project plan or tracker with what was decided and what is still open.
+11. **Give a deadline when there is one.** Set `due` (for example "Friday 18 December") so the sheet says "Please answer by …" under the title.
 
 ## Look
 

@@ -4,6 +4,8 @@
 
 **An agent that puts every question in one shared answer sheet instead of a chat thread.**
 
+**Who it's for:** consultants, freelancers and small business owners who need answers from a client or a team, and anyone who wants their AI to ask questions on a page instead of in chat.
+
 Lusana Ask turns a list of questions into a live page: colour-coded sections, an answer box and Save button under each question, voice typing, photo and file uploads where they help, and answers that appear on everyone's screen as soon as they are saved. The agent prefills what it already knows, reads the answers back, and adds new questions to the same sheet as the work goes on.
 
 Part of the **Lusana** family of agents, each named for the job it does. Ask collects answers.
@@ -45,7 +47,7 @@ flowchart LR
 | Page | `src/lusana_ask/template.html` | The answer sheet: sections, answer boxes, per-question Save, voice typing, uploads, progress bar, Copy answers |
 | Example | `examples/tailor-admin.json` | A sample sheet for a made-to-order clothing business |
 
-## Try it
+## Quick start
 
 ```bash
 git clone https://github.com/Mvinjelwankosana-ai/lusana-ask.git
@@ -107,6 +109,7 @@ The suite covers the checks (duplicate ids, bad ids, missing options, unknown ty
 ## Notes
 
 - Built by Nkosana Mvinjelwa ([Studio44 Cape Town](https://linktr.ee/mvinjelwankosana)), with Claude as a pair programmer. It started as the answer sheets used to onboard a clothing brand's admin automations; the example here is fictional.
+- More agents from the same family, such as [Lusana Chase](https://github.com/mvinjelwankosana-ai/lusana-chase) for outreach follow-ups, are on my profile: [github.com/mvinjelwankosana-ai](https://github.com/mvinjelwankosana-ai). Follow along if they're useful to you.
 
 ## License
 
